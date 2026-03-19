@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ant Empire</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --dirt1:#5c3d1e;--dirt2:#7a4f2c;--dirt3:#3d2912;
+  --tunnel:#2a1c0d;--gold:#d4a843;--red:#c0392b;
+  --green:#27ae60;--blue:#2980b9;--purple:#8e44ad;
+  --amber:#e67e22;--ui-bg:rgba(20,12,5,0.97);
+  --border:rgba(212,168,67,0.4);--text:#e8d5a3;
+  --muted:rgba(232,213,163,0.6)
+}
+body{background:#1a0f05;color:var(--text);font-family:'Crimson Text',serif;overflow:hidden;user-select:none;height:100vh;width:100vw}
+
+/* SCREENS */
+#screen-select,#screen-game{position:absolute;inset:0;transition:opacity .5s}
+#screen-select{display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#2a1c0d 0%,#0a0603 100%)}
+#screen-game{display:none}
+
+/* SELECT SCREEN */
+.game-title{font-family:'Cinzel',serif;font-size:48px;color:var(--gold);letter-spacing:4px;text-shadow:0 0 40px rgba(212,168,67,0.4);margin-bottom:8px}
+.game-subtitle{font-size:18px;color:var(--muted);margin-bottom:48px;font-style:italic}
+.ant-types{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;max-width:920px}
+.ant-card{background:rgba(30,18,8,0.9);border:1px solid var(--border);border-radius:12px;padding:24px 20px;width:168px;cursor:pointer;transition:all .2s;text-align:center}
+.ant-card:hover{border-color:var(--gold);transform:translateY(-4px);box-shadow:0 8px 32px rgba(212,168,67,0.2)}
+.ant-card.selected{border-color:var(--gold);background:rgba(212,168,67,0.1);box-shadow:0 0 20px rgba(212,168,67,0.3)}
+.ant-icon{font-size:48px;margin-bottom:12px}
+.ant-name{font-family:'Cinzel',serif;font-size:14px;color:var(--gold);margin-bottom:6px}
+.ant-desc{font-size:12px;color:var(--muted);line-height:1.4}
+.ant-bonus{font-size:12px;color:#7bc87f;margin-top:8px;font-style:italic}
+.start-btn{margin-top:36px;background:linear-gradient(135deg,#8B4513,#5c3d1e);border:1px solid var(--gold);color:var(--gold);font-family:'Cinzel',serif;font-size:18px;padding:14px 48px;border-radius:8px;cursor:pointer;letter-spacing:2px;transition:all .2s}
+.start-btn:hover{background:linear-gradient(135deg,#a0522d,#7a4f2c);box-shadow:0 4px 20px rgba(212,168,67,0.3)}
+.start-btn:disabled{opacity:.4;cursor:default}
+
+/* GAME LAYOUT */
+#game-layout{display:grid;grid-template-columns:220px 1fr 200px;grid-template-rows:52px 1fr 110px;height:100vh}
+#top-bar{grid-column:1/-1;background:rgba(10,6,2,0.97);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:0 14px}
+#left-panel{background:var(--ui-bg);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;grid-row:2}
+#canvas-wrap{position:relative;overflow:hidden;background:#2a1c0d;grid-row:2}
+#game-canvas{display:block}
+#right-panel{background:var(--ui-bg);border-left:1px solid var(--border);display:flex;flex-direction:column;padding:10px;gap:6px;overflow-y:auto;grid-row:2}
+#bottom-bar{grid-column:1/-1;background:rgba(10,6,2,0.97);border-top:1px solid var(--border);display:flex;gap:6px;align-items:center;padding:4px 12px;overflow-x:auto;flex-shrink:0}
+
+/* TOP BAR */
+.res-item{display:flex;align-items:center;gap:5px;font-size:13px;padding:4px 8px;background:rgba(255,255,255,0.04);border-radius:6px;border:0.5px solid var(--border);flex-shrink:0}
+.res-icon{font-size:15px}
+.res-val{font-weight:600;color:var(--gold)}
+.res-label{color:var(--muted);font-size:10px}
+.top-title{font-family:'Cinzel',serif;font-size:13px;color:var(--gold);flex:1;text-align:center;letter-spacing:2px}
+#view-toggle{background:rgba(255,255,255,0.06);border:0.5px solid var(--border);color:var(--text);font-family:'Cinzel',serif;font-size:11px;padding:5px 12px;border-radius:6px;cursor:pointer;letter-spacing:1px;transition:all .2s;flex-shrink:0}
+#view-toggle:hover{border-color:var(--gold);color:var(--gold)}
+#alert-box{font-size:12px;color:#e74c3c;font-style:italic;min-width:160px;text-align:right;animation:pulse 1s infinite;flex-shrink:0}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+/* LEFT PANEL */
+.panel-section{border-bottom:0.5px solid var(--border);padding:8px 10px}
+.panel-title{font-family:'Cinzel',serif;font-size:10px;color:var(--gold);letter-spacing:1.5px;margin-bottom:6px;opacity:.8}
+.stat-row{display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px}
+.stat-label{color:var(--muted)}
+.stat-val{color:var(--text);font-weight:600}
+.queen-info{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.queen-avatar{font-size:26px}
+.queen-name{font-size:13px;color:var(--gold);font-family:'Cinzel',serif}
+.queen-species{font-size:11px;color:var(--muted);font-style:italic}
+.hp-bar{height:5px;background:rgba(255,255,255,0.1);border-radius:3px;margin-top:3px;overflow:hidden}
+.hp-fill{height:100%;background:var(--green);border-radius:3px;transition:width .3s}
+.hp-fill.low{background:var(--red)}
+.ant-count-row{display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:3px}
+.ant-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* ACTION BUTTONS */
+.action-btn{display:flex;align-items:center;gap:6px;width:100%;background:rgba(255,255,255,0.04);border:0.5px solid var(--border);color:var(--text);font-family:'Crimson Text',serif;font-size:13px;padding:5px 8px;border-radius:6px;cursor:pointer;transition:all .15s;margin-bottom:3px;text-align:left}
+.action-btn:hover:not(:disabled){border-color:var(--gold);background:rgba(212,168,67,0.1);color:var(--gold)}
+.action-btn:disabled{opacity:.35;cursor:default}
+.action-btn .cost{font-size:11px;color:var(--amber);margin-left:auto}
+.action-btn .ico{font-size:15px;flex-shrink:0}
+
+/* RIGHT PANEL */
+.assignment-title{font-family:'Cinzel',serif;font-size:10px;color:var(--gold);letter-spacing:1px;margin-bottom:4px;opacity:.8}
+.assign-row{display:flex;align-items:center;gap:4px;margin-bottom:4px}
+.assign-row label{font-size:12px;flex:1;color:var(--muted)}
+.assign-btn{background:rgba(255,255,255,0.06);border:0.5px solid var(--border);color:var(--text);width:22px;height:22px;border-radius:4px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:background .15s;flex-shrink:0}
+.assign-btn:hover{background:rgba(212,168,67,0.15);border-color:var(--gold)}
+.assign-val{font-size:12px;min-width:20px;text-align:center;font-weight:600;color:var(--text)}
+.section-title{font-family:'Cinzel',serif;font-size:10px;color:var(--gold);letter-spacing:1px;margin:6px 0 4px;opacity:.8;border-top:0.5px solid var(--border);padding-top:6px}
+.event-log{font-size:11px;color:var(--muted);line-height:1.6;font-style:italic;overflow-y:auto;flex:1}
+.event-line{margin-bottom:2px}
+.event-line.danger{color:#e74c3c}
+.event-line.good{color:#7bc87f}
+
+/* BOTTOM BAR */
+.bottom-btn{background:rgba(255,255,255,0.05);border:0.5px solid var(--border);color:var(--text);font-family:'Cinzel',serif;font-size:11px;padding:5px 10px;border-radius:6px;cursor:pointer;transition:all .15s;white-space:nowrap;letter-spacing:.5px;flex-shrink:0}
+.bottom-btn:hover:not(:disabled){border-color:var(--gold);color:var(--gold)}
+.bottom-btn.active{border-color:var(--amber);color:var(--amber);background:rgba(230,126,34,0.1)}
+.bottom-btn:disabled{opacity:.35;cursor:default}
+.bottom-sep{width:1px;height:28px;background:var(--border);margin:0 2px;flex-shrink:0}
+
+/* CANVAS OVERLAYS */
+#tooltip{position:absolute;background:rgba(10,6,2,0.95);border:0.5px solid var(--gold);border-radius:6px;padding:6px 10px;font-size:12px;pointer-events:none;display:none;color:var(--text);z-index:10;max-width:180px;line-height:1.5}
+.wave-badge{position:absolute;top:8px;right:8px;background:rgba(192,57,43,0.85);border:0.5px solid #e74c3c;border-radius:6px;padding:4px 10px;font-size:12px;font-family:'Cinzel',serif;color:#ffa;display:none}
+
+/* MODAL */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,0.75);display:none;align-items:center;justify-content:center;z-index:200}
+#modal.open{display:flex}
+#modal-box{background:#1a0f05;border:1px solid var(--gold);border-radius:12px;padding:32px;max-width:420px;width:90%;text-align:center}
+#modal-title{font-family:'Cinzel',serif;font-size:24px;color:var(--gold);margin-bottom:12px}
+#modal-text{font-size:14px;color:var(--muted);margin-bottom:24px;line-height:1.7}
+#modal-btn{background:rgba(212,168,67,0.15);border:1px solid var(--gold);color:var(--gold);font-family:'Cinzel',serif;font-size:14px;padding:10px 32px;border-radius:8px;cursor:pointer;transition:all .2s}
+#modal-btn:hover{background:rgba(212,168,67,0.25)}
+</style>
+</head>
+<body>
+
+<!-- SELECT SCREEN -->
+<div id="screen-select">
+  <div class="game-title">🐜 ANT EMPIRE</div>
+  <div class="game-subtitle">Choose your queen and build your dynasty</div>
+  <div class="ant-types" id="ant-types"></div>
+  <button class="start-btn" id="start-btn" disabled onclick="startGame()">Begin Reign</button>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="screen-game">
+  <div id="game-layout">
+
+    <!-- TOP BAR -->
+    <div id="top-bar">
+      <div class="res-item"><span class="res-icon">🍬</span><div><div class="res-val" id="r-food">0</div><div class="res-label">Food</div></div></div>
+      <div class="res-item"><span class="res-icon">🪨</span><div><div class="res-val" id="r-dirt">0</div><div class="res-label">Dirt</div></div></div>
+      <div class="res-item"><span class="res-icon">🥚</span><div><div class="res-val" id="r-eggs">0</div><div class="res-label">Eggs</div></div></div>
+      <div class="res-item"><span class="res-icon">🐛</span><div><div class="res-val" id="r-larvae">0</div><div class="res-label">Larvae</div></div></div>
+      <div class="top-title" id="colony-name">The Anthill</div>
+      <div class="res-item"><span class="res-icon">📅</span><div><div class="res-val" id="r-day">1</div><div class="res-label">Day</div></div></div>
+      <div id="alert-box" style="display:none"></div>
+      <button id="view-toggle" onclick="toggleView()">⬆ Surface</button>
+    </div>
+
+    <!-- LEFT PANEL -->
+    <div id="left-panel">
+      <div class="panel-section">
+        <div class="panel-title">YOUR MAJESTY</div>
+        <div class="queen-info">
+          <div class="queen-avatar" id="queen-avatar">🐜</div>
+          <div>
+            <div class="queen-name" id="queen-name">Queen</div>
+            <div class="queen-species" id="queen-species">Species</div>
+          </div>
+        </div>
+        <div class="stat-row"><span class="stat-label">Health</span><span class="stat-val" id="queen-hp-text">100/100</span></div>
+        <div class="hp-bar"><div class="hp-fill" id="queen-hp-bar" style="width:100%"></div></div>
+        <div class="stat-row" style="margin-top:6px"><span class="stat-label">Lay rate</span><span class="stat-val" id="lay-rate">+1/day</span></div>
+        <div class="stat-row"><span class="stat-label">Score</span><span class="stat-val" id="colony-score">0</span></div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-title">COLONY</div>
+        <div id="colony-counts"></div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-title">HATCH ANT</div>
+        <button class="action-btn" id="btn-hatch-worker" onclick="hatchAnt('worker')"><span class="ico">👷</span>Worker<span class="cost">10🍬 + larva</span></button>
+        <button class="action-btn" id="btn-hatch-soldier" onclick="hatchAnt('soldier')"><span class="ico">⚔️</span>Soldier<span class="cost">20🍬 + larva</span></button>
+        <button class="action-btn" id="btn-hatch-scout" onclick="hatchAnt('scout')"><span class="ico">🔭</span>Scout<span class="cost">15🍬 + larva</span></button>
+        <button class="action-btn" id="btn-hatch-nurse" onclick="hatchAnt('nurse')"><span class="ico">💚</span>Nurse<span class="cost">12🍬 + larva</span></button>
+        <button class="action-btn" id="btn-lay-egg" onclick="layEgg()"><span class="ico">🥚</span>Lay Egg<span class="cost">5🍬</span></button>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-title">DIG</div>
+        <button class="action-btn" id="btn-dig-tunnel" onclick="buildStructure('tunnel')"><span class="ico">⛏️</span>Tunnel<span class="cost">2🪨</span></button>
+        <button class="action-btn" id="btn-dig-chamber" onclick="buildStructure('chamber')"><span class="ico">🏠</span>Chamber<span class="cost">5🪨</span></button>
+        <button class="action-btn" id="btn-dig-storage" onclick="buildStructure('storage')"><span class="ico">🪣</span>Food Store<span class="cost">8🪨</span></button>
+        <button class="action-btn" id="btn-dig-nursery" onclick="buildStructure('nursery')"><span class="ico">🛏️</span>Nursery<span class="cost">10🪨</span></button>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-title">ABILITIES</div>
+        <button class="action-btn" id="btn-pheromone" onclick="special('pheromone')"><span class="ico">🌀</span>Pheromone Trail<span class="cost">15🍬</span></button>
+        <button class="action-btn" onclick="special('alarm')"><span class="ico">🔔</span>Alarm Signal<span class="cost">free</span></button>
+        <button class="action-btn" id="btn-raid" onclick="special('raid')" style="display:none"><span class="ico">⚔️</span>Launch Raid<span class="cost">30🍬</span></button>
+        <button class="action-btn" id="btn-trap" onclick="special('trap')" style="display:none"><span class="ico">🕸️</span>Set Web Trap<span class="cost">10🍬</span></button>
+      </div>
+    </div>
+
+    <!-- CANVAS -->
+    <div id="canvas-wrap">
+      <canvas id="game-canvas"></canvas>
+      <div id="tooltip"></div>
+      <div class="wave-badge" id="wave-badge">⚠ RAID INCOMING!</div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div id="right-panel">
+      <div class="assignment-title">WORKER ASSIGNMENTS</div>
+      <div id="assignments"></div>
+      <div class="section-title">EVENT LOG</div>
+      <div class="event-log" id="event-log"></div>
+    </div>
+
+    <!-- BOTTOM BAR -->
+    <div id="bottom-bar">
+      <span style="font-family:'Cinzel',serif;font-size:10px;color:var(--muted);letter-spacing:1px">SPEED:</span>
+      <button class="bottom-btn" onclick="setSpeed(0.5)" id="speed-slow">½×</button>
+      <button class="bottom-btn active" onclick="setSpeed(1)" id="speed-norm">1×</button>
+      <button class="bottom-btn" onclick="setSpeed(2)" id="speed-fast">2×</button>
+      <button class="bottom-btn" onclick="setSpeed(4)" id="speed-vfast">4×</button>
+      <div class="bottom-sep"></div>
+      <button class="bottom-btn" id="btn-move-queen" onclick="activateTool('move-queen')">👑 Move Queen</button>
+      <button class="bottom-btn" id="btn-dig-tool" onclick="activateTool('dig')">⛏ Dig Tile</button>
+      <button class="bottom-btn" onclick="fortify()">🛡 Fortify Entrance</button>
+      <div class="bottom-sep"></div>
+      <div style="font-size:11px;color:var(--muted);font-style:italic" id="tool-hint">Click tiles to interact</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="modal">
+  <div id="modal-box">
+    <div id="modal-title">Colony News</div>
+    <div id="modal-text"></div>
+    <button id="modal-btn" onclick="closeModal()">Continue</button>
+  </div>
+</div>
+
+<script>
+// ===== ANT SPECIES =====
+const ANT_TYPES = [
+  {id:'leafcutter',name:'Leafcutter',icon:'🍃',bonus:'x2 food gather',desc:'Fungus farmers who cut leaves to grow food underground.',color:'#27ae60',lays:1,foodBonus:2,soldierBonus:1,foodStart:30,dirtStart:10},
+  {id:'fire',name:'Fire Ant',icon:'🔴',bonus:'+75% soldier dmg',desc:'Aggressive colonists. Soldiers deal massive damage to raiders.',color:'#c0392b',lays:1,foodBonus:1,soldierBonus:1.75,foodStart:20,dirtStart:10},
+  {id:'carpenter',name:'Carpenter',icon:'🪵',bonus:'x2 dig speed',desc:'Expert excavators who dig faster and start with extra dirt.',color:'#7d4f2c',lays:1,foodBonus:1,soldierBonus:1,digBonus:2,foodStart:25,dirtStart:25},
+  {id:'army',name:'Army Ant',icon:'⚔️',bonus:'Can launch raids',desc:'Born fighters who can attack enemy colonies for loot.',color:'#8e44ad',lays:2,foodBonus:1,soldierBonus:1.5,foodStart:15,dirtStart:10,canRaid:true},
+  {id:'weaver',name:'Weaver',icon:'🕸️',bonus:'Web trap ability',desc:'Silk spinners who can place traps to slow invaders.',color:'#2980b9',lays:1,foodBonus:1,soldierBonus:1,trapBonus:true,foodStart:20,dirtStart:10}
+];
+
+// ===== TILE TYPES =====
+const T = {AIR:0,DIRT:1,TUNNEL:2,CHAMBER:3,STORAGE:4,NURSERY:5,SURFACE:6,GRASS:7,ROCK:8,FOOD_PILE:9,TRAP:10,ENTRANCE:11};
+const TILE_COLORS = {
+  0:'#0d0804',1:'#5c3d1e',2:'#2a1a0a',3:'#3d2010',
+  4:'#2a3010',5:'#2a1a2a',6:'#8B6914',7:'#2d6b2d',
+  8:'#404040',9:'#d4a843',10:'#5a3a6a',11:'#6b3a10'
+};
+const TILE_NAMES = {
+  0:'Underground Air',1:'Packed Dirt',2:'Tunnel',3:'Royal Chamber',
+  4:'Food Store',5:'Nursery',6:'Surface Ground',7:'Grass',
+  8:'Rock',9:'Food Pile',10:'Web Trap',11:'Colony Entrance'
+};
+
+const TILE_SIZE = 28;
+const COLS = 36;
+const ROWS_ABOVE = 6;
+const ROWS_UNDER = 22;
+const TOTAL_ROWS = ROWS_ABOVE + ROWS_UNDER;
+
+// ===== STATE =====
+let G = null, ants = [], raiders = [], particles = [];
+let antId = 0, tickCount = 0, gameSpeed = 1;
+let viewMode = 'under', activeTool = null;
+let canvas, ctx, wrap;
+let lastTime = 0, tickAcc = 0;
+const TICK_MS = 1000/30;
+let gameLoop = null, alertTimer = null;
+const logLines = [];
+let selectedAntType = null;
+
+// ===== BUILD SELECT SCREEN =====
+const antTypesEl = document.getElementById('ant-types');
+ANT_TYPES.forEach(a => {
+  const card = document.createElement('div');
+  card.className = 'ant-card';
+  card.innerHTML = `<div class="ant-icon">${a.icon}</div><div class="ant-name">${a.name} Queen</div><div class="ant-desc">${a.desc}</div><div class="ant-bonus">${a.bonus}</div>`;
+  card.onclick = () => {
+    document.querySelectorAll('.ant-card').forEach(c=>c.classList.remove('selected'));
+    card.classList.add('selected');
+    selectedAntType = a;
+    document.getElementById('start-btn').disabled = false;
+  };
+  antTypesEl.appendChild(card);
+});
+
+// ===== GRID INIT =====
+function initGrid() {
+  const grid = [];
+  for (let r = 0; r < TOTAL_ROWS; r++) {
+    grid.push([]);
+    for (let c = 0; c < COLS; c++) {
+      if (r < ROWS_ABOVE - 1) grid[r].push(T.AIR);
+      else if (r === ROWS_ABOVE - 1) grid[r].push(Math.random() < 0.12 ? T.ROCK : T.GRASS);
+      else if (r === ROWS_ABOVE) grid[r].push(T.SURFACE);
+      else grid[r].push(Math.random() < 0.04 ? T.ROCK : T.DIRT);
+    }
+  }
+  const mc = Math.floor(COLS / 2);
+  const mr = ROWS_ABOVE + 1;
+  grid[ROWS_ABOVE][mc] = T.ENTRANCE;
+  grid[mr][mc] = T.TUNNEL;
+  grid[mr+1][mc] = T.TUNNEL;
+  grid[mr+2][mc] = T.CHAMBER;
+  grid[mr+3][mc-1] = T.TUNNEL;
+  grid[mr+3][mc] = T.TUNNEL;
+  grid[mr+3][mc+1] = T.TUNNEL;
+  grid[mr+4][mc-2] = T.NURSERY;
+  grid[mr+4][mc+2] = T.STORAGE;
+  // food piles on surface
+  [mc+4, mc+5, mc-4].forEach(fc => {
+    if (fc >= 0 && fc < COLS) grid[ROWS_ABOVE-2][fc] = T.FOOD_PILE;
+  });
+  return grid;
+}
+
+// ===== ANT CREATION =====
+function createAnt(type, col, row) {
+  const cfg = {
+    queen: {icon:'👑',hp:200,maxHp:200,speed:0.5,dmg:5},
+    worker:{icon:'👷',hp:35,maxHp:35,speed:1.2,dmg:2},
+    soldier:{icon:'⚔️',hp:90,maxHp:90,speed:0.9,dmg:18},
+    scout: {icon:'🔭',hp:28,maxHp:28,speed:2,dmg:1},
+    nurse: {icon:'💚',hp:28,maxHp:28,speed:1,dmg:1}
+  }[type];
+  return {
+    id:antId++,type,icon:cfg.icon,
+    col,row,px:col*TILE_SIZE+TILE_SIZE/2,py:row*TILE_SIZE+TILE_SIZE/2,
+    tx:col,ty:row,hp:cfg.hp,maxHp:cfg.maxHp,
+    speed:cfg.speed,dmg:cfg.dmg,
+    taskTimer:0,alive:true,
+    assignedTask:type==='worker'?'gather':type,
+    attackTimer:0
+  };
+}
+
+function createRaider(col, row) {
+  const subtypes = [
+    {t:'beetle',icon:'🪲',dmg:10,hp:70},
+    {t:'wasp',  icon:'🐝',dmg:7, hp:35},
+    {t:'centipede',icon:'🐛',dmg:8,hp:55}
+  ];
+  const s = subtypes[Math.floor(Math.random()*subtypes.length)];
+  return {
+    id:antId++,type:'raider',subtype:s.t,icon:s.icon,
+    col,row,px:col*TILE_SIZE+TILE_SIZE/2,py:row*TILE_SIZE+TILE_SIZE/2,
+    tx:col,ty:row,hp:s.hp,maxHp:s.hp,speed:0.65,dmg:s.dmg,
+    alive:true,attackTimer:0
+  };
+}
+
+// ===== GAME START =====
+function startGame() {
+  const sp = selectedAntType;
+  document.getElementById('screen-select').style.display = 'none';
+  document.getElementById('screen-game').style.display = 'block';
+
+  canvas = document.getElementById('game-canvas');
+  wrap = document.getElementById('canvas-wrap');
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  const mc = Math.floor(COLS / 2);
+  const qr = ROWS_ABOVE + 3;
+
+  G = {
+    species:sp, food:sp.foodStart, dirt:sp.dirtStart,
+    eggs:2, larvae:1, day:1,
+    queenHp:200, queenMaxHp:200,
+    queenCol:mc, queenRow:qr,
+    grid:initGrid(),
+    fortified:false, score:0,
+    nextRaidDay:4, waveNum:0,
+    pheromone:false, pheroTimer:0,
+    traps:0
+  };
+
+  ants = [
+    createAnt('queen', mc, qr),
+    createAnt('worker', mc-1, qr),
+    createAnt('worker', mc+1, qr),
+    createAnt('soldier', mc, qr+1),
+  ];
+  raiders = []; particles = [];
+
+  document.getElementById('queen-avatar').textContent = sp.icon;
+  document.getElementById('queen-name').textContent = 'Queen ' + sp.name;
+  document.getElementById('queen-species').textContent = sp.desc.split('.')[0];
+  document.getElementById('colony-name').textContent = sp.name + ' Empire';
+  if (sp.canRaid) document.getElementById('btn-raid').style.display = '';
+  if (sp.trapBonus) document.getElementById('btn-trap').style.display = '';
+
+  buildAssignmentUI();
+  setupCanvasEvents();
+
+  if (gameLoop) cancelAnimationFrame(gameLoop);
+  lastTime = performance.now(); tickAcc = 0;
+  gameLoop = requestAnimationFrame(frame);
+
+  logEvent('Your colony begins. Build, expand, survive!', 'good');
+  showModal('Welcome, Your Majesty', `You reign as the ${sp.name} Queen.\n\n${sp.desc}\n\nBuild workers to gather food, soldiers to defend raids, and dig tunnels to expand your empire!`);
+}
+
+function resizeCanvas() {
+  if (!canvas || !wrap) return;
+  const r = wrap.getBoundingClientRect();
+  canvas.width = r.width;
+  canvas.height = r.height;
+  ctx = canvas.getContext('2d');
+}
+
+// ===== GAME LOOP =====
+function frame(now) {
+  const dt = (now - lastTime) * gameSpeed;
+  lastTime = now;
+  tickAcc += Math.min(dt, 100);
+  while (tickAcc >= TICK_MS) { tickAcc -= TICK_MS; update(); }
+  draw();
+  gameLoop = requestAnimationFrame(frame);
+}
+
+function update() {
+  tickCount++;
+  if (tickCount % 900 === 0) dayTick();
+  if (tickCount % 300 === 0) eggCycle();
+  ants.forEach(a => updateAnt(a));
+  ants = ants.filter(a => a.alive);
+  raiders.forEach(r => updateRaider(r));
+  raiders = raiders.filter(r => r.alive);
+  particles.forEach(p => { p.life--; p.y -= p.vy; p.x += p.vx; p.alpha = p.life/p.maxLife; });
+  particles = particles.filter(p => p.life > 0);
+  if (G.pheromone) { G.pheroTimer--; if (G.pheroTimer <= 0) { G.pheromone = false; logEvent('Pheromone trail faded.'); } }
+  updateUI();
+}
+
+function dayTick() {
+  G.day++;
+  // Worker gathering
+  const gatherers = ants.filter(a => a.type==='worker' && a.assignedTask==='gather').length;
+  const foodGain = Math.ceil(gatherers * (G.pheromone?2:1) * G.species.foodBonus);
+  G.food += foodGain;
+  if (foodGain > 0) logEvent(`Workers gathered +${foodGain} food.`, 'good');
+  // Dig workers produce dirt
+  const diggers = ants.filter(a => a.type==='worker' && a.assignedTask==='dig').length;
+  const dirtGain = diggers * (G.species.digBonus||1) * 2;
+  G.dirt += dirtGain;
+  // Upkeep cost
+  const upkeep = Math.floor(ants.length * 0.5);
+  G.food = Math.max(0, G.food - upkeep);
+  if (G.food === 0) { G.queenHp -= 8; logEvent('Starvation! Queen losing health!', 'danger'); }
+  // Nurses hatch larvae faster
+  const nurses = ants.filter(a => a.type==='nurse' && a.assignedTask==='nurse').length;
+  if (nurses > 0 && G.larvae > 0) {
+    const bonus = Math.min(nurses, G.larvae);
+    G.larvae -= bonus; G.eggs += bonus;
+    logEvent(`Nurses accelerated ${bonus} larva(e)!`, 'good');
+  }
+  // Scouts find food
+  const scouts = ants.filter(a => a.type==='scout').length;
+  if (scouts > 0 && Math.random() < Math.min(scouts * 0.25, 0.8)) {
+    const bonus = scouts * 4 + Math.floor(Math.random()*6);
+    G.food += bonus;
+    logEvent(`Scouts found +${bonus} food!`, 'good');
+    spawnFoodPile();
+  }
+  // Queen auto-lays
+  if (G.food >= 5) { G.eggs += G.species.lays; G.food -= 2; }
+  // Scoring
+  G.score += Math.floor(ants.length * 2 + G.food * 0.1 + G.dirt * 0.05);
+  // Launch raid?
+  if (G.day >= G.nextRaidDay) launchRaid();
+  // Guard workers boost soldiers nearby entrance
+  const guards = ants.filter(a => a.type==='worker' && a.assignedTask==='guard').length;
+  if (guards > 0) {
+    ants.filter(a=>a.type==='soldier').forEach(s => s.hp = Math.min(s.maxHp, s.hp+2));
+  }
+}
+
+function eggCycle() {
+  if (G.eggs > 0) { G.eggs--; G.larvae++; }
+}
+
+function launchRaid() {
+  G.waveNum++;
+  const count = 2 + Math.floor(G.waveNum * 1.3);
+  const mc = Math.floor(COLS / 2);
+  for (let i = 0; i < count; i++) {
+    const offset = (Math.random()>0.5?1:-1) * (2+Math.floor(Math.random()*5));
+    raiders.push(createRaider(mc + offset, ROWS_ABOVE - 1));
+  }
+  G.nextRaidDay = G.day + 3 + G.waveNum;
+  document.getElementById('wave-badge').style.display = 'block';
+  setTimeout(() => document.getElementById('wave-badge').style.display='none', 5000);
+  logEvent(`⚠ Wave ${G.waveNum}: ${count} raiders attack!`, 'danger');
+  showAlert(`RAID! Wave ${G.waveNum} — ${count} enemies incoming!`);
+}
+
+// ===== ANT AI =====
+function updateAnt(a) {
+  if (!a.alive) return;
+  a.attackTimer = Math.max(0, a.attackTimer-1);
+  const tx = a.tx*TILE_SIZE+TILE_SIZE/2, ty = a.ty*TILE_SIZE+TILE_SIZE/2;
+  a.px += (tx-a.px)*0.12;
+  a.py += (ty-a.py)*0.12;
+  a.taskTimer--;
+  if (a.taskTimer > 0) return;
+  a.taskTimer = 15 + Math.floor(Math.random()*30);
+
+  if (a.type === 'soldier' && raiders.length > 0) {
+    // soldiers chase nearest raider
+    const nearest = raiders.reduce((best, r) => {
+      const d = Math.hypot(r.col-a.tx, r.row-a.ty);
+      return !best || d < Math.hypot(best.col-a.tx, best.row-a.ty) ? r : best;
+    }, null);
+    if (nearest) {
+      const dx = nearest.col - a.tx, dy = nearest.row - a.ty;
+      if (Math.abs(dx) > Math.abs(dy)) a.tx += dx>0?1:-1;
+      else a.ty += dy>0?1:-1;
+      a.tx = Math.max(0, Math.min(COLS-1, a.tx));
+      a.ty = Math.max(0, Math.min(TOTAL_ROWS-1, a.ty));
+      // attack if close
+      if (Math.abs(dx)<=1 && Math.abs(dy)<=1 && a.attackTimer===0) {
+        const dmg = a.dmg * G.species.soldierBonus;
+        nearest.hp -= dmg;
+        a.attackTimer = 25;
+        spawnParticle(nearest.px, nearest.py, '#c0392b');
+        if (nearest.hp <= 0) {
+          nearest.alive = false;
+          G.food += 6; G.score += 12;
+          logEvent('Raider defeated! +6 food.', 'good');
+        }
+      }
+    }
+  } else if (a.type === 'nurse') {
+    // nurses stay near nursery
+    const mc = Math.floor(COLS/2);
+    a.tx = mc + (Math.floor(Math.random()*3)-1);
+    a.ty = ROWS_ABOVE + 4 + Math.floor(Math.random()*2);
+  } else {
+    // wander in tunnels
+    const dirs = [[0,1],[0,-1],[1,0],[-1,0]];
+    const shuffled = dirs.sort(()=>Math.random()-0.5);
+    for (const [dc, dr] of shuffled) {
+      const nc = a.tx+dc, nr = a.ty+dr;
+      if (nc<0||nc>=COLS||nr<0||nr>=TOTAL_ROWS) continue;
+      const tile = G.grid[nr]?.[nc];
+      if ([T.TUNNEL,T.CHAMBER,T.STORAGE,T.NURSERY,T.ENTRANCE].includes(tile)) {
+        a.tx=nc; a.ty=nr; break;
+      }
+    }
+  }
+  a.col = a.tx; a.row = a.ty;
+}
+
+// ===== RAIDER AI =====
+function updateRaider(r) {
+  if (!r.alive) return;
+  r.attackTimer = Math.max(0, r.attackTimer-1);
+  const mc = Math.floor(COLS/2);
+  const targetRow = ROWS_ABOVE + 2;
+  const dx = mc - r.col, dy = targetRow - r.row;
+
+  // move toward entrance
+  if (Math.abs(r.px - mc*TILE_SIZE) > 2) r.px += (dx>0?1:-1)*r.speed;
+  if (Math.abs(r.py - targetRow*TILE_SIZE) > 2) r.py += (dy>0?1:-1)*r.speed;
+  r.col = Math.floor(r.px/TILE_SIZE);
+  r.row = Math.floor(r.py/TILE_SIZE);
+
+  // trap check
+  if (G.traps > 0) {
+    const tr = G.grid[r.row]?.[r.col];
+    if (tr === T.TRAP) { r.speed = Math.max(0.1, r.speed*0.998); }
+  }
+
+  // attack soldiers/workers
+  for (const a of ants) {
+    if (!a.alive || a.type==='queen') continue;
+    if (Math.hypot(r.px-a.px, r.py-a.py) < TILE_SIZE*1.3 && r.attackTimer===0) {
+      const def = (G.fortified && (r.row <= ROWS_ABOVE+1)) ? 0.5 : 1;
+      a.hp -= r.dmg * def;
+      r.attackTimer = 28;
+      spawnParticle(a.px, a.py, '#e74c3c');
+      if (a.hp <= 0) { a.alive=false; logEvent(`A ${a.type} was lost!`,'danger'); }
+      break;
+    }
+  }
+
+  // steal food if deep inside
+  if (r.row > ROWS_ABOVE+2 && G.food>0 && r.attackTimer===0 && Math.random()<0.04) {
+    const steal = Math.min(8, G.food);
+    G.food -= steal;
+    r.attackTimer = 60;
+    logEvent(`Raiders stole ${steal} food!`, 'danger');
+  }
+  // steal larvae
+  if (r.row > ROWS_ABOVE+3 && G.larvae>0 && r.attackTimer===0 && Math.random()<0.02) {
+    G.larvae--;
+    r.attackTimer = 120;
+    logEvent('Raiders stole a larva!', 'danger');
+    spawnParticle(r.px, r.py, '#8e44ad');
+  }
+
+  // attack queen
+  const qd = Math.hypot(r.px-G.queenCol*TILE_SIZE, r.py-G.queenRow*TILE_SIZE);
+  if (qd < TILE_SIZE*1.5 && r.attackTimer===0) {
+    G.queenHp -= r.dmg;
+    r.attackTimer = 40;
+    spawnParticle(G.queenCol*TILE_SIZE, G.queenRow*TILE_SIZE, '#e74c3c');
+    logEvent('The Queen is under attack!', 'danger');
+    if (G.queenHp <= 0) gameOver();
+  }
+
+  // retreat if hurt
+  if (r.hp < r.maxHp * 0.2 && Math.random()<0.02) r.alive = false;
+}
+
+// ===== PARTICLES =====
+function spawnParticle(x, y, color) {
+  for (let i=0; i<4; i++) {
+    particles.push({
+      x,y,vx:(Math.random()-.5)*2.5,vy:Math.random()*2+0.5,
+      color,life:18,maxLife:18,alpha:1,size:Math.random()*3+2
+    });
+  }
+}
+
+function spawnFoodPile() {
+  const mc = Math.floor(COLS/2);
+  for (let c=mc-8; c<mc+8; c++) {
+    if (c<0||c>=COLS) continue;
+    if (G.grid[ROWS_ABOVE-2]?.[c]===T.GRASS) { G.grid[ROWS_ABOVE-2][c]=T.FOOD_PILE; break; }
+  }
+}
+
+// ===== DRAW =====
+function draw() {
+  if (!ctx) return;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const offX = Math.max(0, Math.floor((canvas.width - COLS*TILE_SIZE)/2));
+  const startRow = viewMode==='above' ? 0 : ROWS_ABOVE-2;
+  const endRow = viewMode==='above' ? ROWS_ABOVE+1 : TOTAL_ROWS;
+  ctx.save();
+  ctx.translate(offX, -startRow*TILE_SIZE);
+
+  // tiles
+  for (let r=startRow; r<Math.min(endRow,TOTAL_ROWS); r++) {
+    for (let c=0; c<COLS; c++) {
+      const tile = G.grid[r]?.[c] ?? T.AIR;
+      const x=c*TILE_SIZE, y=r*TILE_SIZE;
+      ctx.fillStyle = TILE_COLORS[tile]??'#111';
+      ctx.fillRect(x,y,TILE_SIZE,TILE_SIZE);
+      // textures
+      if (tile===T.DIRT) {
+        ctx.fillStyle='rgba(0,0,0,0.15)';
+        ctx.fillRect(x+3,y+3,TILE_SIZE-6,TILE_SIZE-6);
+      }
+      if (tile===T.GRASS) {
+        ctx.fillStyle='rgba(0,180,0,0.25)';
+        for(let i=0;i<4;i++) ctx.fillRect(x+3+i*7,y+1,2,6);
+      }
+      if ([T.TUNNEL,T.CHAMBER,T.NURSERY,T.STORAGE,T.ENTRANCE].includes(tile)) {
+        ctx.strokeStyle='rgba(212,168,67,0.18)';
+        ctx.lineWidth=0.5;
+        ctx.strokeRect(x+0.5,y+0.5,TILE_SIZE-1,TILE_SIZE-1);
+      }
+      if (tile===T.FOOD_PILE) {
+        ctx.font='14px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText('🍬',x+TILE_SIZE/2,y+TILE_SIZE/2);
+      }
+      if (tile===T.ROCK) {
+        ctx.fillStyle='rgba(0,0,0,0.35)';
+        ctx.beginPath(); ctx.arc(x+TILE_SIZE/2,y+TILE_SIZE/2,TILE_SIZE/3,0,Math.PI*2); ctx.fill();
+      }
+      if (tile===T.TRAP) {
+        ctx.font='12px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText('🕸',x+TILE_SIZE/2,y+TILE_SIZE/2);
+      }
+      if (tile===T.NURSERY) {
+        ctx.fillStyle='rgba(160,60,200,0.12)';
+        ctx.fillRect(x,y,TILE_SIZE,TILE_SIZE);
+      }
+      if (tile===T.STORAGE) {
+        ctx.fillStyle='rgba(60,160,60,0.12)';
+        ctx.fillRect(x,y,TILE_SIZE,TILE_SIZE);
+      }
+      if (tile===T.ENTRANCE) {
+        ctx.fillStyle='rgba(212,168,67,0.25)';
+        ctx.fillRect(x,y,TILE_SIZE,TILE_SIZE);
+      }
+    }
+  }
+
+  // surface line
+  const surfY = ROWS_ABOVE*TILE_SIZE;
+  ctx.strokeStyle='rgba(139,105,20,0.7)';
+  ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(0,surfY); ctx.lineTo(COLS*TILE_SIZE,surfY); ctx.stroke();
+
+  // pheromone overlay
+  if (G.pheromone) {
+    ctx.fillStyle='rgba(80,220,80,0.06)';
+    ctx.fillRect(0,0,COLS*TILE_SIZE,surfY);
+  }
+
+  // raiders
+  raiders.forEach(r => {
+    if (!r.alive) return;
+    const ay = r.py;
+    ctx.font='15px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(r.icon, r.px, ay);
+    const hw=16,hh=3;
+    ctx.fillStyle='rgba(0,0,0,0.5)'; ctx.fillRect(r.px-hw/2,ay-15,hw,hh);
+    ctx.fillStyle='#c0392b'; ctx.fillRect(r.px-hw/2,ay-15,hw*(r.hp/r.maxHp),hh);
+  });
+
+  // ants
+  ants.forEach(a => {
+    if (!a.alive) return;
+    ctx.save();
+    if (a.type==='queen') { ctx.shadowColor='#d4a843'; ctx.shadowBlur=12; }
+    ctx.font=(a.type==='queen'?'18px':'13px')+' serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(a.icon, a.px, a.py);
+    ctx.shadowBlur=0;
+    if (a.type==='queen') {
+      const hw=22,hh=4;
+      ctx.fillStyle='rgba(0,0,0,0.6)'; ctx.fillRect(a.px-hw/2,a.py-17,hw,hh);
+      ctx.fillStyle=a.hp/a.maxHp>0.4?'#27ae60':'#e74c3c';
+      ctx.fillRect(a.px-hw/2,a.py-17,hw*(a.hp/a.maxHp),hh);
+    }
+    ctx.restore();
+  });
+
+  // particles
+  particles.forEach(p => {
+    ctx.save();
+    ctx.globalAlpha=p.alpha;
+    ctx.fillStyle=p.color;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.size,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  });
+
+  ctx.restore();
+}
+
+// ===== CANVAS EVENTS =====
+function setupCanvasEvents() {
+  canvas.addEventListener('mousemove', e => {
+    if (!G) return;
+    const r = canvas.getBoundingClientRect();
+    const offX = Math.max(0, Math.floor((canvas.width - COLS*TILE_SIZE)/2));
+    const startRow = viewMode==='above'?0:ROWS_ABOVE-2;
+    const col = Math.floor((e.clientX-r.left-offX)/TILE_SIZE);
+    const row = Math.floor((e.clientY-r.top)/TILE_SIZE) + startRow;
+    const tt = document.getElementById('tooltip');
+    if (col>=0&&col<COLS&&row>=0&&row<TOTAL_ROWS) {
+      const tile = G.grid[row]?.[col];
+      if (tile!==undefined) {
+        tt.style.display='block';
+        tt.style.left=(e.clientX-wrap.getBoundingClientRect().left+14)+'px';
+        tt.style.top=(e.clientY-wrap.getBoundingClientRect().top+14)+'px';
+        let txt=`<b>${TILE_NAMES[tile]||'Unknown'}</b><br><span style="color:var(--muted)">(${col},${row})</span>`;
+        if(tile===T.FOOD_PILE) txt+='<br>Workers gather here';
+        if(tile===T.NURSERY) txt+='<br>Larvae develop faster';
+        if(tile===T.STORAGE) txt+='<br>Food stored safely';
+        if(tile===T.CHAMBER) txt+='<br>Royal living space';
+        if(tile===T.DIRT && activeTool==='dig') txt+='<br><b style="color:var(--gold)">Click to dig!</b>';
+        tt.innerHTML=txt;
+      }
+    } else { tt.style.display='none'; }
+  });
+  canvas.addEventListener('mouseleave', () => { document.getElementById('tooltip').style.display='none'; });
+  canvas.addEventListener('click', e => {
+    if (!G || !activeTool) return;
+    const r = canvas.getBoundingClientRect();
+    const offX = Math.max(0, Math.floor((canvas.width - COLS*TILE_SIZE)/2));
+    const startRow = viewMode==='above'?0:ROWS_ABOVE-2;
+    const col = Math.floor((e.clientX-r.left-offX)/TILE_SIZE);
+    const row = Math.floor((e.clientY-r.top)/TILE_SIZE) + startRow;
+    if (col<0||col>=COLS||row<0||row>=TOTAL_ROWS) return;
+    if (activeTool==='dig') {
+      if (G.grid[row]?.[col]===T.DIRT && G.dirt>=2) {
+        G.dirt-=2; G.grid[row][col]=T.TUNNEL; G.dirt+=1;
+        logEvent(`Tunnel dug at (${col},${row}).`,'good');
+      } else if (G.grid[row]?.[col]!==T.DIRT) logEvent('Can only dig dirt!','danger');
+      else logEvent('Need 2 dirt to dig.','danger');
+      deactivateTool();
+    } else if (activeTool==='move-queen') {
+      const tile=G.grid[row]?.[col];
+      if([T.TUNNEL,T.CHAMBER,T.NURSERY,T.STORAGE,T.ENTRANCE].includes(tile)){
+        G.queenCol=col; G.queenRow=row;
+        ants.filter(a=>a.type==='queen').forEach(a=>{a.tx=col;a.ty=row;});
+        logEvent('Queen moved to safety.','good');
+      } else logEvent('Queen can only move through tunnels.','danger');
+      deactivateTool();
+    }
+  });
+}
+
+// ===== ACTIONS =====
+function hatchAnt(type) {
+  if (!G) return;
+  const costs={worker:10,soldier:20,scout:15,nurse:12};
+  if (G.food<costs[type]) { logEvent('Not enough food!','danger'); return; }
+  if (G.larvae<1) { logEvent('No larvae to hatch!','danger'); return; }
+  G.food-=costs[type]; G.larvae--;
+  const mc=Math.floor(COLS/2);
+  const a=createAnt(type,mc,ROWS_ABOVE+3);
+  ants.push(a); G.score+=5;
+  logEvent(`New ${type} hatched!`,'good');
+}
+
+function layEgg() {
+  if (!G) return;
+  if (G.food<5) { logEvent('Need 5 food.','danger'); return; }
+  G.food-=5; G.eggs++;
+  logEvent('Queen laid an egg.','good');
+}
+
+function buildStructure(type) {
+  if (!G) return;
+  const costs={tunnel:2,chamber:5,storage:8,nursery:10};
+  const tileMap={tunnel:T.TUNNEL,chamber:T.CHAMBER,storage:T.STORAGE,nursery:T.NURSERY};
+  if (G.dirt<costs[type]) { logEvent('Not enough dirt!','danger'); return; }
+  if (type!=='tunnel' && ants.filter(a=>a.type==='worker'&&a.assignedTask==='dig').length===0) {
+    logEvent('Assign workers to digging first!','danger'); return;
+  }
+  G.dirt-=costs[type];
+  const mc=Math.floor(COLS/2);
+  let placed=false;
+  outer: for(let dr=0;dr<10;dr++) {
+    for(let dc=-6;dc<=6;dc++) {
+      const r=ROWS_ABOVE+4+dr, c=mc+dc;
+      if(r>=TOTAL_ROWS||c<0||c>=COLS) continue;
+      if(G.grid[r][c]===T.DIRT) {
+        G.grid[r][c]=tileMap[type];
+        // try to connect
+        [[0,-1],[0,1],[-1,0]].forEach(([dr2,dc2])=>{
+          const nr2=r+dr2,nc2=c+dc2;
+          if(nr2>=0&&nr2<TOTAL_ROWS&&nc2>=0&&nc2<COLS&&G.grid[nr2][nc2]===T.DIRT)
+            G.grid[nr2][nc2]=T.TUNNEL;
+        });
+        placed=true; break outer;
+      }
+    }
+  }
+  if(placed) { logEvent(`${type} built!`,'good'); G.score+=8; }
+  else logEvent('No space available.','danger');
+}
+
+function special(type) {
+  if (!G) return;
+  if (type==='pheromone') {
+    if(G.food<15){logEvent('Need 15 food.','danger');return;}
+    G.food-=15; G.pheromone=true; G.pheroTimer=900;
+    logEvent('Pheromone trail active! Double food for 1 day.','good');
+  } else if (type==='alarm') {
+    ants.filter(a=>a.type==='soldier').forEach(s=>{s.tx=Math.floor(COLS/2);s.ty=ROWS_ABOVE+1;s.taskTimer=0;});
+    logEvent('Alarm! Soldiers rallying to the entrance!','good');
+  } else if (type==='raid') {
+    if(G.food<30){logEvent('Need 30 food.','danger');return;}
+    G.food-=30; G.food+=40+Math.floor(G.waveNum*5);
+    logEvent('Your army raids an enemy colony! +food plundered.','good');
+    G.score+=20;
+  } else if (type==='trap') {
+    if(G.food<10){logEvent('Need 10 food.','danger');return;}
+    G.food-=10; G.traps++;
+    // place trap at entrance area
+    const mc=Math.floor(COLS/2);
+    G.grid[ROWS_ABOVE][mc-1]=T.TRAP;
+    logEvent('Web trap placed at entrance!','good');
+  }
+}
+
+function fortify() {
+  if (!G) return;
+  if(G.dirt<5){logEvent('Need 5 dirt.','danger');return;}
+  G.dirt-=5; G.fortified=true;
+  logEvent('Entrance fortified! Enemies hit 50% harder by soldiers.','good');
+}
+
+function activateTool(t) {
+  if (activeTool===t) { deactivateTool(); return; }
+  activeTool=t;
+  document.getElementById('btn-move-queen').classList.toggle('active',t==='move-queen');
+  document.getElementById('btn-dig-tool').classList.toggle('active',t==='dig');
+  const hints={'move-queen':'Click a tunnel/chamber to move your Queen','dig':'Click any dirt tile to dig a tunnel (2 dirt)'};
+  document.getElementById('tool-hint').textContent=hints[t]||'Click tiles to interact';
+}
+
+function deactivateTool() {
+  activeTool=null;
+  document.getElementById('btn-move-queen').classList.remove('active');
+  document.getElementById('btn-dig-tool').classList.remove('active');
+  document.getElementById('tool-hint').textContent='Click tiles to interact';
+}
+
+function toggleView() {
+  viewMode = viewMode==='under'?'above':'under';
+  document.getElementById('view-toggle').textContent = viewMode==='under'?'⬆ Surface':'⬇ Colony';
+  logEvent(viewMode==='above'?'Surveying the surface.':'Returning underground.');
+}
+
+function setSpeed(s) {
+  gameSpeed=s;
+  ['slow','norm','fast','vfast'].forEach(id=>document.getElementById('speed-'+id)?.classList.remove('active'));
+  const m={0.5:'slow',1:'norm',2:'fast',4:'vfast'};
+  document.getElementById('speed-'+m[s])?.classList.add('active');
+}
+
+// ===== ASSIGNMENT UI =====
+function buildAssignmentUI() {
+  const tasks=[
+    {id:'gather',label:'🍬 Gather food'},
+    {id:'dig',label:'⛏ Dig tunnels'},
+    {id:'guard',label:'🛡 Guard entrance'},
+    {id:'nurse',label:'💚 Nurse larvae'},
+    {id:'idle',label:'💤 Idle'}
+  ];
+  const el=document.getElementById('assignments');
+  el.innerHTML='';
+  tasks.forEach(t=>{
+    const row=document.createElement('div'); row.className='assign-row';
+    row.innerHTML=`<label>${t.label}</label>
+      <button class="assign-btn" onclick="changeAssign('${t.id}',-1)">−</button>
+      <span class="assign-val" id="assign-${t.id}">0</span>
+      <button class="assign-btn" onclick="changeAssign('${t.id}',1)">+</button>`;
+    el.appendChild(row);
+  });
+}
+
+function changeAssign(task, delta) {
+  if (!G) return;
+  const workers=ants.filter(a=>a.type==='worker');
+  if (delta>0) {
+    const idle=workers.find(a=>a.assignedTask==='idle');
+    if(!idle&&task!=='idle'){logEvent('No idle workers!','danger');return;}
+    if(idle&&task!=='idle') idle.assignedTask=task;
+    else if(task==='idle'){const w=workers.find(a=>a.assignedTask!=='idle');if(w)w.assignedTask='idle';}
+  } else {
+    if(task!=='idle'){const w=workers.find(a=>a.assignedTask===task);if(w)w.assignedTask='idle';}
+  }
+}
+
+// ===== UI UPDATE =====
+function updateUI() {
+  if (!G) return;
+  document.getElementById('r-food').textContent=Math.floor(G.food);
+  document.getElementById('r-dirt').textContent=Math.floor(G.dirt);
+  document.getElementById('r-eggs').textContent=G.eggs;
+  document.getElementById('r-larvae').textContent=G.larvae;
+  document.getElementById('r-day').textContent=G.day;
+  document.getElementById('queen-hp-text').textContent=`${Math.max(0,Math.floor(G.queenHp))}/${G.queenMaxHp}`;
+  const pct=G.queenHp/G.queenMaxHp;
+  const bar=document.getElementById('queen-hp-bar');
+  bar.style.width=(Math.max(0,pct)*100)+'%';
+  bar.className='hp-fill'+(pct<0.3?' low':'');
+  document.getElementById('colony-score').textContent=G.score;
+  document.getElementById('lay-rate').textContent=`+${G.species.lays}/day`;
+  // colony counts
+  const types=['queen','worker','soldier','scout','nurse'];
+  const icons={queen:'👑',worker:'👷',soldier:'⚔️',scout:'🔭',nurse:'💚'};
+  const colors={queen:'#d4a843',worker:'#a0855a',soldier:'#c0392b',scout:'#2980b9',nurse:'#27ae60'};
+  const counts={};
+  ants.forEach(a=>{counts[a.type]=(counts[a.type]||0)+1;});
+  const cc=document.getElementById('colony-counts');
+  cc.innerHTML=types.filter(t=>counts[t]).map(t=>
+    `<div class="ant-count-row"><div class="ant-dot" style="background:${colors[t]}"></div>${icons[t]} ${t}: <b>${counts[t]}</b></div>`
+  ).join('')+(raiders.length>0?`<div class="ant-count-row" style="color:#e74c3c">⚠ Raiders: ${raiders.length}</div>`:'');
+  // assignments
+  const tc={gather:0,dig:0,guard:0,nurse:0,idle:0};
+  ants.filter(a=>a.type==='worker').forEach(a=>{tc[a.assignedTask]=(tc[a.assignedTask]||0)+1;});
+  Object.keys(tc).forEach(t=>{const e=document.getElementById('assign-'+t);if(e)e.textContent=tc[t];});
+  // buttons
+  const f=G.food,d=G.dirt,l=G.larvae;
+  document.getElementById('btn-hatch-worker').disabled=f<10||l<1;
+  document.getElementById('btn-hatch-soldier').disabled=f<20||l<1;
+  document.getElementById('btn-hatch-scout').disabled=f<15||l<1;
+  document.getElementById('btn-hatch-nurse').disabled=f<12||l<1;
+  document.getElementById('btn-lay-egg').disabled=f<5;
+  document.getElementById('btn-dig-tunnel').disabled=d<2;
+  document.getElementById('btn-dig-chamber').disabled=d<5;
+  document.getElementById('btn-dig-storage').disabled=d<8;
+  document.getElementById('btn-dig-nursery').disabled=d<10;
+  document.getElementById('btn-pheromone').disabled=f<15;
+}
+
+// ===== MODAL & LOG =====
+function logEvent(msg, type='') {
+  logLines.unshift({msg,type});
+  if(logLines.length>14) logLines.pop();
+  document.getElementById('event-log').innerHTML=
+    logLines.map(l=>`<div class="event-line ${l.type}">${l.msg}</div>`).join('');
+}
+
+function showAlert(msg) {
+  const el=document.getElementById('alert-box');
+  el.textContent=msg; el.style.display='block';
+  clearTimeout(alertTimer);
+  alertTimer=setTimeout(()=>el.style.display='none',6000);
+}
+
+function showModal(title, text) {
+  document.getElementById('modal-title').textContent=title;
+  document.getElementById('modal-text').textContent=text;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+function gameOver() {
+  if(gameLoop){cancelAnimationFrame(gameLoop);gameLoop=null;}
+  setTimeout(()=>showModal('Your Colony Has Fallen',
+    `The raiders have slain your queen. Your empire crumbles to dust.\n\nFinal Score: ${G.score}\nDays Survived: ${G.day}\nAnts Lost: Many\n\nRefresh the page to start a new reign.`),300);
+}
+</script>
+</body>
+</html>
